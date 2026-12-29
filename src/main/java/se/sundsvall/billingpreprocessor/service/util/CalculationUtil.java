@@ -47,9 +47,15 @@ public final class CalculationUtil {
 			.map(InvoiceEntity::getInvoiceRows)
 			.filter(Objects::nonNull)
 			.flatMap(List::stream)
-			.map(InvoiceRowEntity::getTotalAmount)
-			.filter(Objects::nonNull)
+			.filter(row -> nonNull(row.getTotalAmount()))
+			.map(CalculationUtil::toAmountWithVatIncluded)
 			.reduce(BigDecimal::add)
 			.orElse(BigDecimal.ZERO);
+	}
+
+	private static BigDecimal toAmountWithVatIncluded(final InvoiceRowEntity row) {
+		return VatCode.fromCode(row.getVatCode())
+			.orElse(VatCode.VAT_00_PERCENT)
+			.addVat(row.getTotalAmount());
 	}
 }

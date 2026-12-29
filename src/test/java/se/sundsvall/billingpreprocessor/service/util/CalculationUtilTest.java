@@ -2,6 +2,7 @@ package se.sundsvall.billingpreprocessor.service.util;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,7 +106,7 @@ class CalculationUtilTest {
 							InvoiceRowEntity.create().withTotalAmount(BigDecimal.valueOf(100)),
 							InvoiceRowEntity.create().withTotalAmount(BigDecimal.valueOf(200))))));
 
-		assertThat(calculateTotalAmount(billingRecords)).isEqualTo(BigDecimal.valueOf(300));
+		assertThat(calculateTotalAmount(billingRecords)).isEqualByComparingTo(BigDecimal.valueOf(300));
 	}
 
 	@Test
@@ -125,7 +126,7 @@ class CalculationUtilTest {
 							InvoiceRowEntity.create().withTotalAmount(BigDecimal.valueOf(400)),
 							InvoiceRowEntity.create().withTotalAmount(BigDecimal.valueOf(500))))));
 
-		assertThat(calculateTotalAmount(billingRecords)).isEqualTo(BigDecimal.valueOf(1500));
+		assertThat(calculateTotalAmount(billingRecords)).isEqualByComparingTo(BigDecimal.valueOf(1500));
 	}
 
 	@Test
@@ -133,7 +134,7 @@ class CalculationUtilTest {
 		final var billingRecords = List.of(
 			BillingRecordEntity.create());
 
-		assertThat(calculateTotalAmount(billingRecords)).isEqualTo(BigDecimal.valueOf(0));
+		assertThat(calculateTotalAmount(billingRecords)).isEqualByComparingTo(BigDecimal.valueOf(0));
 	}
 
 	@Test
@@ -142,7 +143,7 @@ class CalculationUtilTest {
 			BillingRecordEntity.create()
 				.withInvoice(InvoiceEntity.create()));
 
-		assertThat(calculateTotalAmount(billingRecords)).isEqualTo(BigDecimal.valueOf(0));
+		assertThat(calculateTotalAmount(billingRecords)).isEqualByComparingTo(BigDecimal.valueOf(0));
 	}
 
 	@Test
@@ -156,7 +157,7 @@ class CalculationUtilTest {
 			BillingRecordEntity.create()
 				.withInvoice(InvoiceEntity.create()));
 
-		assertThat(calculateTotalAmount(billingRecords)).isEqualTo(BigDecimal.valueOf(125));
+		assertThat(calculateTotalAmount(billingRecords)).isEqualByComparingTo(BigDecimal.valueOf(125));
 	}
 
 	@Test
@@ -168,7 +169,7 @@ class CalculationUtilTest {
 						InvoiceRowEntity.create(),
 						InvoiceRowEntity.create()))));
 
-		assertThat(calculateTotalAmount(billingRecords)).isEqualTo(BigDecimal.valueOf(0));
+		assertThat(calculateTotalAmount(billingRecords)).isEqualByComparingTo(BigDecimal.valueOf(0));
 	}
 
 	@Test
@@ -181,16 +182,39 @@ class CalculationUtilTest {
 						InvoiceRowEntity.create()
 							.withTotalAmount(BigDecimal.valueOf(200))))));
 
-		assertThat(calculateTotalAmount(billingRecords)).isEqualTo(BigDecimal.valueOf(200));
+		assertThat(calculateTotalAmount(billingRecords)).isEqualByComparingTo(BigDecimal.valueOf(200));
 	}
 
 	@Test
 	void testCalculateTotalAmountWithEmptyList() {
-		assertThat(calculateTotalAmount(emptyList())).isEqualTo(BigDecimal.valueOf(0));
+		assertThat(calculateTotalAmount(emptyList())).isEqualByComparingTo(BigDecimal.valueOf(0));
 	}
 
 	@Test
 	void testCalculateTotalAmountWithNullList() {
-		assertThat(calculateTotalAmount(null)).isEqualTo(BigDecimal.valueOf(0));
+		assertThat(calculateTotalAmount(null)).isEqualByComparingTo(BigDecimal.valueOf(0));
+	}
+
+	@Test
+	void testCalculateTotalAmountIncludesVat() {
+		assertThat(calculateTotalAmount(createBillingRecords("00", "06", "12", "25"))).isEqualByComparingTo("443");
+	}
+
+	@Test
+	void testCalculateTotalAmountWithoutVatCode() {
+		assertThat(calculateTotalAmount(createBillingRecords((String) null))).isEqualByComparingTo("100");
+	}
+
+	@Test
+	void testCalculateTotalAmountWithUnknownVatCodeDoesNotThrow() {
+		assertThat(calculateTotalAmount(createBillingRecords("99"))).isEqualByComparingTo("100");
+	}
+
+	private static List<BillingRecordEntity> createBillingRecords(final String... vatCodes) {
+		final var rows = Arrays.stream(vatCodes)
+			.map(vatCode -> InvoiceRowEntity.create().withTotalAmount(BigDecimal.valueOf(100)).withVatCode(vatCode))
+			.toList();
+
+		return List.of(BillingRecordEntity.create().withInvoice(InvoiceEntity.create().withInvoiceRows(rows)));
 	}
 }

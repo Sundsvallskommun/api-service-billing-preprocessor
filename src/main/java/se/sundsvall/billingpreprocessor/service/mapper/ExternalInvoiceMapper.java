@@ -22,6 +22,7 @@ import se.sundsvall.billingpreprocessor.service.creator.definition.external.Invo
 import se.sundsvall.billingpreprocessor.service.creator.definition.external.InvoiceFooterRow;
 import se.sundsvall.billingpreprocessor.service.creator.definition.external.InvoiceHeaderRow;
 import se.sundsvall.billingpreprocessor.service.creator.definition.external.InvoiceRow;
+import se.sundsvall.billingpreprocessor.service.util.VatCode;
 import se.sundsvall.dept44.problem.ThrowableProblem;
 
 import static java.util.Collections.emptyList;
@@ -44,6 +45,7 @@ import static se.sundsvall.billingpreprocessor.Constants.ERROR_RECIPIENT_STREET_
 import static se.sundsvall.billingpreprocessor.Constants.ERROR_RECIPIENT_ZIPCODE_OR_CITY_NOT_PRESENT;
 import static se.sundsvall.billingpreprocessor.Constants.ERROR_SUBACCOUNT_NOT_PRESENT;
 import static se.sundsvall.billingpreprocessor.Constants.ERROR_VAT_CODE_NOT_PRESENT;
+import static se.sundsvall.billingpreprocessor.Constants.ERROR_VAT_CODE_UNKNOWN;
 import static se.sundsvall.billingpreprocessor.integration.db.model.enums.DescriptionType.DETAILED;
 import static se.sundsvall.billingpreprocessor.integration.db.model.enums.DescriptionType.STANDARD;
 import static se.sundsvall.billingpreprocessor.service.util.CalculationUtil.calculateTotalAmount;
@@ -132,7 +134,7 @@ public final class ExternalInvoiceMapper {
 			.withText(ofNullable(extractDescription(invoiceRowEntity)).orElseThrow(createInternalServerErrorProblem(ERROR_DESCRIPTION_NOT_PRESENT)))
 			.withQuantity(invoiceRowEntity.getQuantity())
 			.withTotalAmount(invoiceRowEntity.getTotalAmount())
-			.withVatCode(ofNullable(invoiceRowEntity.getVatCode()).orElseThrow(createInternalServerErrorProblem(ERROR_VAT_CODE_NOT_PRESENT)));
+			.withVatCode(extractVatCode(invoiceRowEntity));
 	}
 
 	/**
@@ -241,6 +243,15 @@ public final class ExternalInvoiceMapper {
 			.filter(StringUtils::isNotBlank)
 			.findFirst()
 			.orElse(null);
+	}
+
+	private static String extractVatCode(InvoiceRowEntity invoiceRowEntity) {
+		final var vatCode = ofNullable(invoiceRowEntity.getVatCode()).orElseThrow(createInternalServerErrorProblem(ERROR_VAT_CODE_NOT_PRESENT));
+
+		if (VatCode.fromCode(vatCode).isEmpty()) {
+			throw createInternalServerErrorProblem(ERROR_VAT_CODE_UNKNOWN.formatted(vatCode)).get();
+		}
+		return vatCode;
 	}
 
 	private static String extractRecipientName(RecipientEntity entity) {

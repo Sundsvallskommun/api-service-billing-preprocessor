@@ -61,7 +61,7 @@ class ExternalInvoiceMapperTest {
 	private static final String DETAILED_DESCRIPTION_1 = "detailed_description_1";
 	private static final String DETAILED_DESCRIPTION_2 = "detailed_description_2";
 	private static final BigDecimal QUANTITY = BigDecimal.valueOf(10d);
-	private static final String VAT_CODE = "vatCode";
+	private static final String VAT_CODE = "25";
 
 	// Account information constants
 	private static final BigDecimal ACCOUNTING_AMOUNT = BigDecimal.valueOf(9843d);
@@ -245,7 +245,8 @@ class ExternalInvoiceMapperTest {
 			Arguments.of("value", createInvoiceRowEntity(1, null).withDescriptions(null), "Description is not present"),
 			Arguments.of("value", createInvoiceRowEntity(1, null).withDescriptions(List.of(DescriptionEntity.create().withType(DETAILED).withText("text"))), "Description is not present"),
 			Arguments.of("value", createInvoiceRowEntity(1, null).withDescriptions(List.of(DescriptionEntity.create().withType(STANDARD).withText("    "))), "Description is not present"),
-			Arguments.of("value", createInvoiceRowEntity(1, null).withVatCode(null), "Vat code is not present"));
+			Arguments.of("value", createInvoiceRowEntity(1, null).withVatCode(null), "Vat code is not present"),
+			Arguments.of("value", createInvoiceRowEntity(1, null).withVatCode("99"), "Vat code '99' is unknown"));
 	}
 
 	@Test
